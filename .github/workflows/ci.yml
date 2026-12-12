@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+        env:
+          # Placeholders: the build never talks to Supabase.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+          NEXT_PUBLIC_CULTURE_SCAN_SURVEY_ID: placeholder
+          NEXT_PUBLIC_CULTURE_SCAN_SCHOOL_ID: placeholder
+          SUPABASE_SERVICE_ROLE_KEY: placeholder
+      # Lint has pre-existing errors on main, so it reports without blocking
+      # until they are cleaned up.
+      - run: npm run lint
+        continue-on-error: true
