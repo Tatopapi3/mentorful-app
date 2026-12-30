@@ -9,6 +9,30 @@ const passed = (res: Response) => res.headers.get("x-middleware-next") === "1";
 afterEach(() => {
   delete process.env.TEAM_KEY;
   delete process.env.PREVIEW_DEPLOY;
+  delete process.env.PREVIEW_KEY;
+  delete process.env.PREVIEW_PUBLIC;
+});
+
+describe("the deployed demo's access-code gate", () => {
+  it("is closed to a visitor without the key", () => {
+    process.env.PREVIEW_DEPLOY = "1";
+    process.env.PREVIEW_KEY = "k1";
+    expect(proxy(req("/")).status).toBe(401);
+  });
+  it("opens to everyone when PREVIEW_PUBLIC=1, with no key and no cookie", () => {
+    process.env.PREVIEW_DEPLOY = "1";
+    process.env.PREVIEW_KEY = "k1";
+    process.env.PREVIEW_PUBLIC = "1";
+    expect(passed(proxy(req("/")))).toBe(true);
+    expect(passed(proxy(req("/demo")))).toBe(true);
+  });
+  it("keeps the script and share links team-only even when public", () => {
+    process.env.PREVIEW_DEPLOY = "1";
+    process.env.PREVIEW_PUBLIC = "1";
+    process.env.TEAM_KEY = "team123";
+    expect(rewritten(proxy(req("/demo/script")))).toMatch(/closed-for-walkthrough/);
+    expect(rewritten(proxy(req("/demo/links")))).toMatch(/closed-for-walkthrough/);
+  });
 });
 
 describe("the script is for the team only", () => {

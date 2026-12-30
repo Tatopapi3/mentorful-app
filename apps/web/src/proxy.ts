@@ -3,8 +3,8 @@ import { gatePage } from "@/lib/gate-page";
 
 /**
  * The deployed demo only (PREVIEW_DEPLOY=1): a page that is closed to anyone without the access key. Open the link with
- * ?key=... once and a cookie keeps the browser in. If the key is not set the demo stays closed. Everywhere else this
- * does nothing, so the local preview and the real app are unaffected.
+ * ?key=... once and a cookie keeps the browser in. If the key is not set the demo stays closed. Set PREVIEW_PUBLIC=1 to
+ * open it to everyone. Everywhere else this does nothing, so the local preview and the real app are unaffected.
  */
 // Walkthrough build (NEXT_PUBLIC_WALKTHROUGH=1): the same stage data for a recorded walkthrough, without the Demo Day pages.
 // The script, the slides and the screen launcher answer "not found", and the home page opens straight on the principal's Pulse.
@@ -38,7 +38,9 @@ function open(req: NextRequest) {
 }
 
 export function proxy(req: NextRequest) {
-  if (process.env.PREVIEW_DEPLOY !== "1") return open(req);
+  // PREVIEW_PUBLIC=1 opens the access-code gate for everyone (the portfolio link). It changes nothing else: PREVIEW_DEPLOY
+  // still turns on the made-up data, and /demo/script and /demo/links stay team-only through TEAM_KEY.
+  if (process.env.PREVIEW_DEPLOY !== "1" || process.env.PREVIEW_PUBLIC === "1") return open(req);
   const key = process.env.PREVIEW_KEY;
   const text = (body: string, status: number) => new NextResponse(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (!key) return text("This demo is not open.", 503);
